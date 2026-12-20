@@ -1,0 +1,6 @@
+{
+  "name": "NexFileO",
+  "description": "Modern fast file manager, media player with 6 live visualizers, Safe Folder vault, code editor, PDF & HTML viewers, and LAN Quick Share.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
