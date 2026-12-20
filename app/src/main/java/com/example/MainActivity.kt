@@ -245,6 +245,10 @@ fun NexFileOApp(vm: NexFileViewModel = viewModel()) {
                                     },
                                     onOpenAudioStudio = { vm.navigateTo(AppScreen.AudioPlayer) },
                                     onOpenRecentItem = { item -> vm.openFileItem(item, recentFiles) },
+                                    onShareRecentItem = { item -> vm.shareItems(listOf(item)) },
+                                    onRenameRecentItem = vm::renameItem,
+                                    onMoveRecentToVault = { item -> vm.moveToVault(listOf(item)) },
+                                    onDeleteRecentItem = { item -> vm.deleteItems(listOf(item)) },
                                     onOpenConnectedFolder = { folder ->
                                         vm.navigateTo(
                                             AppScreen.Browser(
@@ -291,6 +295,7 @@ fun NexFileOApp(vm: NexFileViewModel = viewModel()) {
                                     onShareItems = vm::shareItems,
                                     onDeleteItems = vm::deleteItems,
                                     onRenameItem = vm::renameItem,
+                                    onBatchRename = vm::batchRenameItems,
                                     onMoveToVault = vm::moveToVault,
                                     onCopyOrCut = vm::setClipboard,
                                     onPasteHere = vm::pasteHere,
@@ -407,7 +412,7 @@ fun NexFileOApp(vm: NexFileViewModel = viewModel()) {
                                 onClose = AudioPlayerController::stopAndClear,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 6.dp)
+                                    .padding(bottom = if (screen is AppScreen.Home) 74.dp else 6.dp)
                             )
                         }
                     }

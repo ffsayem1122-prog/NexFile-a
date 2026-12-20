@@ -336,6 +336,16 @@ class NexFileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun batchRenameItems(items: List<NexFileItem>, prefix: String) {
+        viewModelScope.launch {
+            val count = repository.batchRename(items, prefix)
+            emitMessage("Renamed $count item(s)")
+            refreshCurrentScreen()
+        }
+    }
+
+    suspend fun previewZip(item: NexFileItem) = repository.previewZipEntries(item)
+
     fun deleteItems(items: List<NexFileItem>) {
         viewModelScope.launch {
             val count = repository.deleteItems(items)

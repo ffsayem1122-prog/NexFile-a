@@ -82,6 +82,9 @@ import com.example.data.FileCategory
 import com.example.data.FileRepository
 import com.example.data.NexFileItem
 import com.example.data.SortOption
+import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import com.example.data.ZipPreviewEntry
+import androidx.compose.runtime.LaunchedEffect
 import com.example.data.formatFileSize
 import com.example.ui.components.FileInfoDialog
 import com.example.ui.components.FileThumbnailBox
@@ -110,6 +113,7 @@ fun FileBrowserScreen(
     onShareItems: (List<NexFileItem>) -> Unit,
     onDeleteItems: (List<NexFileItem>) -> Unit,
     onRenameItem: (NexFileItem, String) -> Unit,
+    onBatchRename: (List<NexFileItem>, String) -> Unit,
     onMoveToVault: (List<NexFileItem>) -> Unit,
     onCopyOrCut: (List<NexFileItem>, ClipboardOp) -> Unit,
     onPasteHere: () -> Unit,
@@ -133,7 +137,15 @@ fun FileBrowserScreen(
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var showNewFileDialog by remember { mutableStateOf(false) }
     var showZipDialog by remember { mutableStateOf(false) }
+    var showBatchRenameDialog by remember { mutableStateOf(false) }
+    var zipPreviewTarget by remember { mutableStateOf<NexFileItem?>(null) }
+    var zipPreviewList by remember { mutableStateOf<List<ZipPreviewEntry>>(emptyList()) }
     var renameTarget by remember { mutableStateOf<NexFileItem?>(null) }
+
+    LaunchedEffect(zipPreviewTarget) {
+        val target = zipPreviewTarget
+        zipPreviewList = if (target != null) repository.previewZipEntries(target) else emptyList()
+    }
     var infoTarget by remember { mutableStateOf<NexFileItem?>(null) }
     var deleteConfirmItems by remember { mutableStateOf<List<NexFileItem>>(emptyList()) }
 
@@ -465,9 +477,9 @@ fun FileBrowserScreen(
                                         }
                                         if (item.extension.equals("zip", ignoreCase = true) && !item.isSaf) {
                                             DropdownMenuItem(
-                                                text = { Text("Extract ZIP") },
+                                                text = { Text("Preview & Extract ZIP") },
                                                 leadingIcon = { Icon(Icons.Outlined.Archive, null) },
-                                                onClick = { rowMenu = false; onUnzip(item) }
+                                                onClick = { rowMenu = false; zipPreviewTarget = item }
                                             )
                                         }
                                         if (!item.isSaf) {
@@ -518,6 +530,9 @@ fun FileBrowserScreen(
                         }
                         IconButton(onClick = { onCopyOrCut(selectedObjects, ClipboardOp.CUT); selectedIds = emptySet() }) {
                             Icon(Icons.Outlined.ContentCut, contentDescription = "Cut selected")
+                        }
+                        IconButton(onClick = { showBatchRenameDialog = true }) {
+                            Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = "Batch rename")
                         }
                         IconButton(onClick = { showZipDialog = true }) {
                             Icon(Icons.Outlined.Archive, contentDescription = "Create ZIP")
@@ -611,6 +626,62 @@ fun FileBrowserScreen(
                 showZipDialog = false
                 onCreateZip(selectedObjects, zipName)
                 selectedIds = emptySet()
+            }
+        )
+    }
+
+    if (showBatchRenameDialog) {
+        TextInputDialog(
+            title = "Batch Rename (${selectedObjects.size} items)",
+            initialValue = "NexFile",
+            placeholder = "Prefix (adds _1, _2…)",
+            confirmLabel = "Rename All",
+            onDismiss = { showBatchRenameDialog = false },
+            onConfirm = { prefix ->
+                showBatchRenameDialog = false
+                onBatchRename(selectedObjects, prefix)
+                selectedIds = emptySet()
+            }
+        )
+    }
+
+    zipPreviewTarget?.let { zipItem ->
+        AlertDialog(
+            onDismissRequest = { zipPreviewTarget = null },
+            title = { Text("ZIP Contents • ${zipPreviewList.size} entries") },
+            text = {
+                if (zipPreviewList.isEmpty()) {
+                    Text("No readable entries found inside ${zipItem.name}.")
+                } else {
+                    LazyColumn(modifier = Modifier.height(220.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(zipPreviewList) { entry ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    entry.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (!entry.isDirectory) {
+                                    Text(formatFileSize(entry.sizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val target = zipItem
+                    zipPreviewTarget = null
+                    onUnzip(target)
+                }) {
+                    Text("Extract All")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { zipPreviewTarget = null }) { Text("Cancel") }
             }
         )
     }

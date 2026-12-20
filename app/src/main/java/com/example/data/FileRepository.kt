@@ -198,20 +198,31 @@ class FileRepository(private val context: Context) {
 
         val starredSet = getStarredPaths()
 
+        val videos = combined.filter { it.category == FileCategory.VIDEOS }
+        val audios = combined.filter { it.category == FileCategory.AUDIO }
+        val images = combined.filter { it.category == FileCategory.IMAGES }
+        val docs = combined.filter { it.category == FileCategory.DOCS_CODE }
+        val downloads = combined.filter {
+            it.path.startsWith(File(workspaceRoot, "Downloads").absolutePath) ||
+                it.path.startsWith(receivedRoot.absolutePath)
+        }
+
         StorageStats(
             totalBytes = total,
             usedBytes = used,
             freeBytes = free,
             workspaceBytes = combined.sumOf { it.sizeBytes },
             vaultBytes = vaultFiles.sumOf { it.sizeBytes },
-            videoCount = combined.count { it.category == FileCategory.VIDEOS },
-            audioCount = combined.count { it.category == FileCategory.AUDIO },
-            imageCount = combined.count { it.category == FileCategory.IMAGES },
-            docCount = combined.count { it.category == FileCategory.DOCS_CODE },
-            downloadCount = combined.count {
-                it.path.startsWith(File(workspaceRoot, "Downloads").absolutePath) ||
-                    it.path.startsWith(receivedRoot.absolutePath)
-            },
+            videoCount = videos.size,
+            videoBytes = videos.sumOf { it.sizeBytes },
+            audioCount = audios.size,
+            audioBytes = audios.sumOf { it.sizeBytes },
+            imageCount = images.size,
+            imageBytes = images.sumOf { it.sizeBytes },
+            docCount = docs.size,
+            docBytes = docs.sumOf { it.sizeBytes },
+            downloadCount = downloads.size,
+            downloadBytes = downloads.sumOf { it.sizeBytes },
             archiveCount = combined.count { it.category == FileCategory.ARCHIVES },
             starredCount = starredSet.size,
             vaultCount = vaultFiles.size
@@ -494,6 +505,40 @@ class FileRepository(private val context: Context) {
         val target = File(source.parentFile ?: workspaceRoot, clean)
         if (target.exists()) return@withContext false
         source.renameTo(target)
+    }
+
+    suspend fun batchRename(items: List<NexFileItem>, prefix: String): Int = withContext(Dispatchers.IO) {
+        val cleanPrefix = sanitizeName(prefix)
+        if (cleanPrefix.isEmpty()) return@withContext 0
+        var count = 0
+        items.forEachIndexed { idx, item ->
+            if (item.isSaf) return@forEachIndexed
+            val src = File(item.path)
+            if (!src.exists()) return@forEachIndexed
+            val ext = if (!item.isDirectory && item.extension.isNotBlank()) ".${item.extension}" else ""
+            val dest = uniqueFile(src.parentFile ?: workspaceRoot, "${cleanPrefix}_${idx + 1}$ext")
+            if (src.renameTo(dest)) count++
+        }
+        count
+    }
+
+    suspend fun previewZipEntries(item: NexFileItem): List<ZipPreviewEntry> = withContext(Dispatchers.IO) {
+        if (item.isSaf) return@withContext emptyList()
+        val src = File(item.path)
+        if (!src.exists()) return@withContext emptyList()
+        val list = mutableListOf<ZipPreviewEntry>()
+        try {
+            ZipInputStream(BufferedInputStream(FileInputStream(src))).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null && list.size < 100) {
+                    list.add(ZipPreviewEntry(entry.name, entry.size.coerceAtLeast(0L), entry.isDirectory))
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+        } catch (_: Exception) {
+        }
+        list
     }
 
     suspend fun deleteItems(items: List<NexFileItem>): Int = withContext(Dispatchers.IO) {

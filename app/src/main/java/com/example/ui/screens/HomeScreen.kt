@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,11 +26,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -37,6 +41,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
@@ -50,6 +55,8 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +82,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +101,7 @@ import com.example.ui.components.BatteryGaugeBadge
 import com.example.ui.components.FileThumbnailBox
 import com.example.ui.components.NetworkStatusPill
 import com.example.ui.components.NexFileLogoMark
+import com.example.ui.components.TextInputDialog
 import com.example.ui.theme.AmberGlow
 import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.CyberEmerald
@@ -120,6 +130,10 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenAudioStudio: () -> Unit,
     onOpenRecentItem: (NexFileItem) -> Unit,
+    onShareRecentItem: (NexFileItem) -> Unit,
+    onRenameRecentItem: (NexFileItem, String) -> Unit,
+    onMoveRecentToVault: (NexFileItem) -> Unit,
+    onDeleteRecentItem: (NexFileItem) -> Unit,
     onOpenConnectedFolder: (ConnectedFolder) -> Unit,
     onRemoveConnectedFolder: (ConnectedFolder) -> Unit,
     onImportMedia: () -> Unit,
@@ -134,6 +148,7 @@ fun HomeScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showAboutDialog by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<NexFileItem?>(null) }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -145,20 +160,57 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NexFileLogoMark(size = 40.dp)
-                        Column {
-                            Text("NexFileO", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Text("Pro File & Media Suite", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    // Authentic NexFileO Developer Profile Card (from MainActivity.java)
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        border = BorderStroke(1.2.dp, NeonCyan.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                border = BorderStroke(1.5.dp, CyberEmerald),
+                                modifier = Modifier.size(58.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.dev_avatar_sayem),
+                                    contentDescription = "SAYEM_6T9 avatar",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "SAYEM_6T9",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    "Developer • Android & Web",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CyberEmerald
+                                )
+                                Text(
+                                    "NexFile Pro Suite",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -181,8 +233,17 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                Text(mode.title, style = MaterialTheme.typography.titleSmall, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                Text(mode.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val displaySubtitle = when (mode) {
+                                    DisplayMode.AURORA_3D -> "Curved living tree & falling particles"
+                                    DisplayMode.BUTTERFLY_3D -> "Living tree & animated butterflies"
+                                    else -> mode.subtitle
+                                }
+                                Text(
+                                    mode.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(displaySubtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -209,8 +270,6 @@ fun HomeScreen(
                         Switch(checked = showHidden, onCheckedChange = onToggleShowHidden)
                     }
 
-                    Spacer(Modifier.weight(1f))
-
                     Surface(
                         onClick = { scope.launch { drawerState.close() }; showAboutDialog = true },
                         shape = RoundedCornerShape(14.dp),
@@ -227,106 +286,91 @@ fun HomeScreen(
             }
         }
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 720.dp)
+                    .align(Alignment.TopCenter)
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 110.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Top Bar
+                // Authentic NexFileO Top Bar — Search Bar Card with Menu on Left & Search on Right + Status Badges
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { scope.launch { drawerState.open() } },
-                            modifier = Modifier.testTag("home_menu_button")
-                        ) {
-                            Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.cd_open_menu))
-                        }
-                        NexFileLogoMark(size = 28.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "NexFileO",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f)
-                        )
-                        NetworkStatusPill(isWifi = isWifi, isMobile = isMobile)
-                        Spacer(Modifier.width(6.dp))
-                        BatteryGaugeBadge()
-                    }
-                }
-
-                // Search Launcher Bar
-                item {
-                    Surface(
-                        onClick = onOpenSearch,
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("home_search_bar")
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
+                            NexFileLogoMark(size = 28.dp)
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                "Search videos, music, docs, code…",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "NexFileO",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.weight(1f)
                             )
+                            NetworkStatusPill(isWifi = isWifi, isMobile = isMobile)
+                            Spacer(Modifier.width(6.dp))
+                            BatteryGaugeBadge()
+                        }
+
+                        Surface(
+                            onClick = onOpenSearch,
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("home_search_bar")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = { scope.launch { drawerState.open() } },
+                                    modifier = Modifier.testTag("home_menu_button")
+                                ) {
+                                    Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.cd_open_menu), tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                Text(
+                                    "Search videos, music, docs, code…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.cd_search), tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }
 
                 // Storage Hero Card with Animated Neon Ring
                 item {
-                    StorageHeroCard(
-                        stats = stats,
-                        onOpenInternalStorage = onOpenInternalStorage
-                    )
+                    StorageHeroCard(stats = stats, onOpenInternalStorage = onOpenInternalStorage)
                 }
 
-                // Quick Action Strip (zero-permission imports & P2P share)
+                // Quick Action Strip
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        item {
-                            QuickActionPill("Import Media", Icons.Outlined.UploadFile, NeonCyan, onImportMedia)
-                        }
-                        item {
-                            QuickActionPill("Audio & Docs", Icons.Outlined.FolderOpen, CyberEmerald, onImportDocuments)
-                        }
-                        item {
-                            QuickActionPill("Connect Folder", Icons.Outlined.Storage, ElectricBlue, onConnectDeviceFolder)
-                        }
-                        item {
-                            QuickActionPill("New Code File", Icons.Outlined.Code, ElectricViolet, onCreateNewCodeFile)
-                        }
-                        item {
-                            QuickActionPill("Quick Share", Icons.Outlined.Share, AmberGlow, onOpenQuickShare)
-                        }
+                        item { QuickActionPill("Import Media", Icons.Outlined.UploadFile, NeonCyan, onImportMedia) }
+                        item { QuickActionPill("Audio & Docs", Icons.Outlined.FolderOpen, CyberEmerald, onImportDocuments) }
+                        item { QuickActionPill("Connect Folder", Icons.Outlined.Storage, ElectricBlue, onConnectDeviceFolder) }
+                        item { QuickActionPill("New Code File", Icons.Outlined.Code, ElectricViolet, onCreateNewCodeFile) }
                     }
                 }
 
-                // Recent Files Strip
+                // Recents Strip with 3-dot Quick Menu on Every Card (matching NexFileO renderRecentCards)
                 item {
-                    SectionHeader(title = "Recent Files", actionLabel = "See all", onAction = onOpenRecents)
+                    SectionHeader(title = "Recents", actionLabel = "See all", onAction = onOpenRecents)
                     Spacer(Modifier.height(8.dp))
                     if (recentFiles.isEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -354,15 +398,58 @@ fun HomeScreen(
                     } else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(recentFiles.take(10), key = { it.id }) { file ->
+                                var menuExpanded by remember { mutableStateOf(false) }
                                 Surface(
                                     onClick = { onOpenRecentItem(file) },
                                     shape = RoundedCornerShape(18.dp),
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                                    modifier = Modifier.width(136.dp)
+                                    modifier = Modifier.width(142.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
-                                        FileThumbnailBox(item = file, repository = repository, size = 116.dp, modifier = Modifier.fillMaxWidth())
+                                        Box(modifier = Modifier.fillMaxWidth()) {
+                                            FileThumbnailBox(item = file, repository = repository, size = 112.dp, modifier = Modifier.fillMaxWidth())
+                                            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                                                IconButton(
+                                                    onClick = { menuExpanded = true },
+                                                    modifier = Modifier.size(36.dp)
+                                                ) {
+                                                    Surface(
+                                                        shape = CircleShape,
+                                                        color = Color(0xAA070C14)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Outlined.MoreVert,
+                                                            contentDescription = stringResource(R.string.cd_more_options),
+                                                            tint = Color.White,
+                                                            modifier = Modifier.padding(4.dp).size(16.dp)
+                                                        )
+                                                    }
+                                                }
+                                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                                    DropdownMenuItem(text = { Text("Open") }, onClick = { menuExpanded = false; onOpenRecentItem(file) })
+                                                    DropdownMenuItem(
+                                                        text = { Text("Share") },
+                                                        leadingIcon = { Icon(Icons.Outlined.Share, null) },
+                                                        onClick = { menuExpanded = false; onShareRecentItem(file) }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Rename") },
+                                                        onClick = { menuExpanded = false; renameTarget = file }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Move to Safe Folder") },
+                                                        leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                                                        onClick = { menuExpanded = false; onMoveRecentToVault(file) }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Delete", color = CoralAlert) },
+                                                        leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = CoralAlert) },
+                                                        onClick = { menuExpanded = false; onDeleteRecentItem(file) }
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Spacer(Modifier.height(8.dp))
                                         Text(file.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(formatFileSize(file.sizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -373,15 +460,33 @@ fun HomeScreen(
                     }
                 }
 
-                // Categories Grid
+                // Categories Grid with Real Storage Sizes (exact main.xml layout order)
                 item {
                     SectionHeader(title = "Categories")
                     Spacer(Modifier.height(8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             CategoryTile(
+                                title = "Downloads",
+                                subtitle = "${formatFileSize(stats.downloadBytes)} • ${stats.downloadCount}",
+                                icon = Icons.Outlined.Download,
+                                tint = AmberGlow,
+                                onClick = { onOpenCategory(FileCategory.DOWNLOADS, "Downloads") },
+                                modifier = Modifier.weight(1f).testTag("cat_downloads")
+                            )
+                            CategoryTile(
+                                title = "Images",
+                                subtitle = "${formatFileSize(stats.imageBytes)} • ${stats.imageCount}",
+                                icon = Icons.Outlined.Image,
+                                tint = ElectricBlue,
+                                onClick = { onOpenCategory(FileCategory.IMAGES, "Images") },
+                                modifier = Modifier.weight(1f).testTag("cat_images")
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            CategoryTile(
                                 title = "Videos",
-                                subtitle = "${stats.videoCount} files",
+                                subtitle = "${formatFileSize(stats.videoBytes)} • ${stats.videoCount}",
                                 icon = Icons.Outlined.Movie,
                                 tint = CoralAlert,
                                 onClick = { onOpenCategory(FileCategory.VIDEOS, "Videos") },
@@ -389,7 +494,7 @@ fun HomeScreen(
                             )
                             CategoryTile(
                                 title = "Audio",
-                                subtitle = "${stats.audioCount} tracks",
+                                subtitle = "${formatFileSize(stats.audioBytes)} • ${stats.audioCount}",
                                 icon = Icons.Outlined.AudioFile,
                                 tint = CyberEmerald,
                                 onClick = { onOpenCategory(FileCategory.AUDIO, "Audio") },
@@ -398,34 +503,16 @@ fun HomeScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             CategoryTile(
-                                title = "Images",
-                                subtitle = "${stats.imageCount} photos",
-                                icon = Icons.Outlined.Image,
-                                tint = ElectricBlue,
-                                onClick = { onOpenCategory(FileCategory.IMAGES, "Images") },
-                                modifier = Modifier.weight(1f).testTag("cat_images")
-                            )
-                            CategoryTile(
-                                title = "Downloads",
-                                subtitle = "${stats.downloadCount} items",
-                                icon = Icons.Outlined.Download,
-                                tint = AmberGlow,
-                                onClick = { onOpenCategory(FileCategory.DOWNLOADS, "Downloads") },
-                                modifier = Modifier.weight(1f).testTag("cat_downloads")
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            CategoryTile(
-                                title = "Docs & Code",
-                                subtitle = "${stats.docCount} files",
+                                title = "Extra",
+                                subtitle = "FX Studio & Tools",
                                 icon = Icons.Outlined.Code,
                                 tint = ElectricViolet,
-                                onClick = { onOpenCategory(FileCategory.DOCS_CODE, "Docs & Code") },
-                                modifier = Modifier.weight(1f).testTag("cat_docs")
+                                onClick = onOpenAudioStudio,
+                                modifier = Modifier.weight(1f).testTag("tool_fx_studio")
                             )
                             CategoryTile(
-                                title = "Internal",
-                                subtitle = "Browse folders",
+                                title = "Internal Storage",
+                                subtitle = "${formatFileSize(stats.freeBytes)} free",
                                 icon = Icons.Outlined.Folder,
                                 tint = NeonCyan,
                                 onClick = onOpenInternalStorage,
@@ -435,47 +522,27 @@ fun HomeScreen(
                     }
                 }
 
-                // Collections & Pro Tools
+                // Collections (Starred & Safe Folder)
                 item {
-                    SectionHeader(title = "Collections & Tools")
+                    SectionHeader(title = "Collections")
                     Spacer(Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            CategoryTile(
-                                title = "Starred",
-                                subtitle = "${stats.starredCount} saved",
-                                icon = Icons.Outlined.StarOutline,
-                                tint = AmberGlow,
-                                onClick = onOpenStarred,
-                                modifier = Modifier.weight(1f).testTag("tool_starred")
-                            )
-                            CategoryTile(
-                                title = "Safe Folder",
-                                subtitle = "${stats.vaultCount} locked",
-                                icon = Icons.Outlined.Lock,
-                                tint = CyberEmerald,
-                                onClick = onOpenSafeFolder,
-                                modifier = Modifier.weight(1f).testTag("tool_safe_folder")
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            CategoryTile(
-                                title = "Quick Share",
-                                subtitle = "LAN P2P Radar",
-                                icon = Icons.Outlined.Share,
-                                tint = NeonCyan,
-                                onClick = onOpenQuickShare,
-                                modifier = Modifier.weight(1f).testTag("tool_quick_share")
-                            )
-                            CategoryTile(
-                                title = "FX Studio",
-                                subtitle = "6 Audio Visualizers",
-                                icon = Icons.Outlined.AudioFile,
-                                tint = ElectricViolet,
-                                onClick = onOpenAudioStudio,
-                                modifier = Modifier.weight(1f).testTag("tool_fx_studio")
-                            )
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        CategoryTile(
+                            title = "Starred",
+                            subtitle = "${stats.starredCount} saved",
+                            icon = Icons.Outlined.StarOutline,
+                            tint = AmberGlow,
+                            onClick = onOpenStarred,
+                            modifier = Modifier.weight(1f).testTag("tool_starred")
+                        )
+                        CategoryTile(
+                            title = "Safe Folder",
+                            subtitle = "${stats.vaultCount} locked",
+                            icon = Icons.Outlined.Lock,
+                            tint = CyberEmerald,
+                            onClick = onOpenSafeFolder,
+                            modifier = Modifier.weight(1f).testTag("tool_safe_folder")
+                        )
                     }
                 }
 
@@ -510,20 +577,58 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // Authentic NexFileO Floating Bottom Quick Share Pill (floatingNavPill)
+            Surface(
+                onClick = onOpenQuickShare,
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                border = BorderStroke(1.2.dp, Brush.horizontalGradient(listOf(NeonCyan, CyberEmerald))),
+                tonalElevation = 10.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 14.dp)
+                    .testTag("floating_quick_share_pill")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.cd_quick_share), tint = NeonCyan, modifier = Modifier.size(20.dp))
+                    Text("Quick Share", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
+    }
+
+    renameTarget?.let { target ->
+        TextInputDialog(
+            title = "Rename File",
+            initialValue = target.name,
+            confirmLabel = "Rename",
+            onDismiss = { renameTarget = null },
+            onConfirm = { newName ->
+                renameTarget = null
+                onRenameRecentItem(target, newName)
+            }
+        )
     }
 
     if (showAboutDialog) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = false },
-            title = { Text("NexFileO v1.0") },
+            title = { Text("NexFileO v1.0 • SAYEM_6T9") },
             text = {
                 Text(
                     "Fast modern file manager & media suite featuring:\n\n" +
-                        "• 6 live 60fps Audio Visualizers + Equalizer & Bass Boost\n" +
+                        "• Living Curved Tree & Animated Butterfly 3D Display Modes\n" +
+                        "• 6 live reactive Audio Visualizers + Equalizer & Bass Boost\n" +
                         "• Pro Video Player with gestures, speed, PiP & Background Audio\n" +
                         "• Biometric & SHA-256 PIN Safe Folder Vault\n" +
                         "• Syntax-Highlighted Code Editor & Live HTML Preview\n" +
+                        "• ZIP Preview & Batch Rename tools\n" +
                         "• Native PDF Reader with Night Reading Mode\n" +
                         "• Radar Scan LAN Quick Share with SHA-256 verification"
                 )

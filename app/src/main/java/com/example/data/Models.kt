@@ -66,10 +66,15 @@ data class StorageStats(
     val workspaceBytes: Long = 0L,
     val vaultBytes: Long = 0L,
     val videoCount: Int = 0,
+    val videoBytes: Long = 0L,
     val audioCount: Int = 0,
+    val audioBytes: Long = 0L,
     val imageCount: Int = 0,
+    val imageBytes: Long = 0L,
     val docCount: Int = 0,
+    val docBytes: Long = 0L,
     val downloadCount: Int = 0,
+    val downloadBytes: Long = 0L,
     val archiveCount: Int = 0,
     val starredCount: Int = 0,
     val vaultCount: Int = 0
@@ -78,40 +83,54 @@ data class StorageStats(
         get() = if (totalBytes > 0L) (usedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
+@Immutable
+data class ZipPreviewEntry(
+    val name: String,
+    val sizeBytes: Long,
+    val isDirectory: Boolean
+)
+
 enum class VisualEffectType(
     val id: String,
     val title: String,
-    val subtitle: String
+    val subtitle: String,
+    val brandLabel: String
 ) {
     BEAT_RING(
         "sayem_hologram_beat",
-        "Hologram Beat Ring",
-        "Hologram arcs • 64 beat pillars • Live shockwave"
+        "\uD83E\uDD29_SAYEM_\uD83E\uDD70 Beat Ring",
+        "Hologram arcs • 64 beat pillars • Live shockwave",
+        "\uD83E\uDD29_SAYEM_\uD83E\uDD70"
     ),
     NEON_PULSE(
         "sayem6t9_neon_pulse",
-        "Neon Dual Pulse",
-        "Beat shockwave • 3-zone radial bars • Sparks"
+        "SAYEM6T9 Neon Pulse",
+        "Beat shockwave • 3-zone bars • Chin sparks",
+        "SAYEM6T9"
     ),
     AURORA_GLASS(
         "aurora_glass_wave",
         "Aurora Glass Wave",
-        "Frosted glass core • Dual wave • Floating orbs"
+        "Frosted glass core • Dual wave • Floating orbs",
+        "SAYEM6T9"
     ),
     CYBER_WAVE_3D(
         "cyber_wave_3d",
-        "CyberWave 3D",
-        "3D orbit ring • 36 spectrum bars • Particles"
+        "CyberWave 3D Spectrum",
+        "3D orbit ring • 36 spectrum bars • Beat particles",
+        "CYBER 3D"
     ),
     AURORA_RIBBON(
         "aurora_wave_ribbon",
         "Aurora Wave Ribbon",
-        "Dual sine ribbon • Neon gradient • Drift sparks"
+        "Dual sine ribbon • Neon gradient • Floating sparks",
+        "AURORA"
     ),
     LASER_EQ_GRID(
         "laser_eq_grid",
         "Laser EQ Grid",
-        "Perspective neon grid • Peak-hold columns"
+        "24 neon bars • Peak dots • Live beat response",
+        "LASER EQ"
     );
 
     companion object {

@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -219,12 +221,23 @@ fun AudioPlayerScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Visualizer Hero Stage
+                    // Visualizer Hero Stage (Swipe left/right to skip tracks, tap to open FX Studio)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                             .clickable { showEffectsSheet = true }
+                            .pointerInput(Unit) {
+                                var dragTotal = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dragTotal = 0f },
+                                    onDragEnd = {
+                                        if (dragTotal < -90f) onNext()
+                                        else if (dragTotal > 90f) onPrev()
+                                    },
+                                    onHorizontalDrag = { _, delta -> dragTotal += delta }
+                                )
+                            }
                             .testTag("visualizer_stage"),
                         shape = RoundedCornerShape(30.dp),
                         color = if (isNightMode) Color(0x990C1B2A) else Color(0xFF0A1624),
@@ -234,7 +247,7 @@ fun AudioPlayerScreen(
                             VisualEffectCanvas(
                                 effectType = selectedEffect,
                                 isPlaying = playbackState.isPlaying,
-                                brandLabel = "NexFileO",
+                                brandLabel = selectedEffect.brandLabel,
                                 modifier = Modifier.fillMaxSize()
                             )
                             Surface(
@@ -252,7 +265,7 @@ fun AudioPlayerScreen(
                                 ) {
                                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(14.dp))
                                     Text(
-                                        text = "Tap to switch visual effect (${VisualEffectType.entries.size})",
+                                        text = "Tap: ${VisualEffectType.entries.size} FX • Swipe: Prev/Next",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White
                                     )
